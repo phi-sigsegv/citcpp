@@ -53,6 +53,14 @@ class covm_exec_result {
         std::unordered_map<std::string, coverage_measurement> result);
 
     /**
+     * Returns a lower bound of the number of tests needed to cover all
+     * valid tuples of all relations: the largest of the lower bounds of
+     * the relations (see
+     * coverage_measurement#get_lower_bound_number_of_tests).
+     */
+    unsigned long long get_lower_bound_number_of_tests() const;
+
+    /**
      * Returns a list of indices of tests which are invalid, i.e. violate
      * at least one constraint. Invalid tests are ignored during
      * the coverage measurement.

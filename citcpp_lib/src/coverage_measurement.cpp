@@ -42,6 +42,25 @@ coverage_measurement& coverage_measurement::number_of_combinations_to_cover(
   return *this;
 }
 
+unsigned long long coverage_measurement::get_lower_bound_number_of_tests()
+    const {
+  return lower_bound_num_tests_;
+}
+
+void coverage_measurement::set_lower_bound_number_of_tests(
+    unsigned long long lower_bound_num_tests) {
+
+  lower_bound_num_tests_ = lower_bound_num_tests;
+}
+
+coverage_measurement& coverage_measurement::lower_bound_number_of_tests(
+    unsigned long long lower_bound_num_tests) {
+
+  set_lower_bound_number_of_tests(lower_bound_num_tests);
+
+  return *this;
+}
+
 const std::vector<unsigned long long>&
 coverage_measurement::get_covered_tuples() const {
 
@@ -115,6 +134,7 @@ coverage_measurement& coverage_measurement::coverage_level_to_num_param_combos(
 bool coverage_measurement::operator==(const coverage_measurement& other) const {
   return num_param_combos_to_cover_ == other.num_param_combos_to_cover_ &&
          num_tuples_to_cover_ == other.num_tuples_to_cover_ &&
+         lower_bound_num_tests_ == other.lower_bound_num_tests_ &&
          covered_tuples_ == other.covered_tuples_ &&
          cov_level_to_num_param_combos_ == other.cov_level_to_num_param_combos_;
 }
@@ -153,6 +173,8 @@ std::ostream& operator<<(std::ostream& os, const coverage_measurement& covm) {
   const unsigned long long num_param_combos_to_cover =
       covm.get_number_of_param_combos_to_cover();
 
+  os << "lower bound of the number of tests: "
+     << covm.get_lower_bound_number_of_tests() << "\n";
   os << "param combinations: " << num_param_combos_to_cover << "\n";
   os << "param combinations coverage:\n";
   for (unsigned int i = 0; i <= 20; ++i) {
