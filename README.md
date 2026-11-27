@@ -188,6 +188,7 @@ The `covm` subcommand produces a highly detailed JSON report describing the cove
   "invalid_tests": [],
   "R1": {
     "num_tuples_to_cover": 9,
+    "lower_bound_num_tests": 9,
     "tuples_covered_by_tests": [
       3,
       5,
@@ -211,6 +212,7 @@ The `covm` subcommand produces a highly detailed JSON report describing the cove
 ```
 - `invalid_tests`: A list of indices corresponding to test rows in the input CSV that violate model constraints (and were therefore excluded from measurement).
 - `num_tuples_to_cover`: The total number of valid parameter value tuples (combinations) that exist in the system.
+- `lower_bound_num_tests`: A lower bound of the number of tests needed to cover all valid tuples of the relation: the largest number of valid value tuples of one of its parameter combinations (each of them needs a test of its own). The largest of these values over all relations is a lower bound for the whole model; `covm` also prints it.
 - `tuples_covered_by_tests`: A cumulative array showing how many unique tuples have been covered up to that specific test row. For instance, index `k` contains the number of unique combinations covered by the first `k + 1` tests.
 - `param_combinations_coverage`: The distribution of coverage levels (incremented in steps of 5%) showing the number of parameter combinations meeting or exceeding that coverage fraction.
 
