@@ -106,6 +106,7 @@ class ipog_vertical_extension_functor {
       if (!value_combinations.is_valid(value_indices)) {
         if (!constr_handler_.is_valid_tuple(param_indices, value_indices)) {
           // Value tuple is invalid according to constraints.
+          value_combinations.count_invalid();
           return;
         }
       }

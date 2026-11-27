@@ -53,6 +53,23 @@ class cagen_exec_result {
     void set_result(test_set&& tests);
 
     /**
+     * Returns a lower bound of the number of tests needed to cover all valid
+     * tuples of the relations: the largest number of valid value tuples of
+     * a parameter combination of a relation (each of them needs a test of
+     * its own) found by the algorithm. If the generation has been aborted, it
+     * counts the tuples found valid so far (those covered by the tests), so
+     * it is still a lower bound, but possibly a smaller one.
+     */
+    unsigned long long get_lower_bound_number_of_tests() const;
+
+    /**
+     * Sets the lower bound of the number of tests (see
+     * get_lower_bound_number_of_tests()).
+     */
+    void set_lower_bound_number_of_tests(
+        unsigned long long lower_bound_num_tests);
+
+    /**
      * Returns the status code defining the result of the covering array
      * generation.
      */
@@ -78,6 +95,7 @@ class cagen_exec_result {
 
   private:
     test_set test_set_{};
+    unsigned long long lower_bound_num_tests_{0};
     cagen_result_code result_code_{
         cagen_result_code::COVERING_ARRAY_GENERATION_COMPLETED};
     std::string error_message_{};

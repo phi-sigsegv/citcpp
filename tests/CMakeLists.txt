@@ -17,6 +17,7 @@ list(APPEND CITCPP_UNITTESTS
   test_cagen_extend_parsed
   test_cagen_relations_parsed
   test_constrained_cagen
+  test_cagen_lower_bound
   test_cov_measure_result
   test_cov_measure
   test_cov_measure_relations

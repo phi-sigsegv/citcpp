@@ -40,6 +40,9 @@ struct ipog_coverage_map_storage {
     // Per parameter combination: the number of tuples marked covered. (Kept
     // apart from the combinations, so that the kernels touch few cache lines.)
     std::vector<std::uint32_t> num_covered;
+    // Per parameter combination: the number of tuples marked covered that
+    // are invalid (see ipog_coverage_map_param_combo::count_invalid()).
+    std::vector<std::uint32_t> num_invalid;
 };
 
 /**
@@ -74,6 +77,22 @@ class ipog_coverage_map_param_combo {
     bool test_and_set_covered(const value_vector& values) {
       return test_and_set_covered_at(
           physical_index([&](std::size_t k) { return values[k]; }));
+    }
+
+    /**
+     * Counts a tuple marked covered as invalid: it is marked covered, since
+     * no test has to cover it, but is not one of the valid tuples (see
+     * num_valid()).
+     */
+    void count_invalid() { ++storage_->num_invalid[index_]; }
+
+    /**
+     * Returns the number of tuples marked covered but not counted invalid
+     * (see count_invalid()): the tuples covered by valid tests. Once all
+     * tuples are marked covered, it is the number of valid tuples.
+     */
+    size_type num_valid() const {
+      return storage_->num_covered[index_] - storage_->num_invalid[index_];
     }
 
     bool is_valid(const value_vector& values) const {
@@ -226,6 +245,15 @@ class ipog_coverage_map {
      */
     unsigned long long cover(const test& t, int last_value,
                              const bitset_uint64& valid_values);
+
+    /**
+     * Returns the largest number of tuples of a parameter combination known
+     * to be valid (see ipog_coverage_map_param_combo::num_valid()), or 0 if
+     * there is none. Each of these tuples needs a test of its own, so this is
+     * a lower bound of the number of tests, also before all tuples are
+     * decided.
+     */
+    unsigned long long get_max_number_of_valid_tuples() const;
 
   private:
     // Builds the slot bitset of the test (see the class comment) in

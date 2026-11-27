@@ -1,5 +1,6 @@
 #include "coverage_map.hpp"
 
+#include <algorithm>
 #include <bit>
 #include <stdexcept>
 
@@ -132,6 +133,7 @@ ipog_coverage_map::ipog_coverage_map(
     combos_.push_back(std::move(combo));
   };
   storage_->num_covered.assign(num_combos, 0);
+  storage_->num_invalid.assign(num_combos, 0);
 
   if (s == 0) {
     emit();
@@ -307,6 +309,14 @@ unsigned long long ipog_coverage_map::cover(const test& t, int last_value,
     }
   });
   return newly;
+}
+
+unsigned long long ipog_coverage_map::get_max_number_of_valid_tuples() const {
+  unsigned long long max_valid = 0;
+  for (const second_level_type& combo : combos_) {
+    max_valid = std::max<unsigned long long>(max_valid, combo.num_valid());
+  }
+  return max_valid;
 }
 
 }  // namespace detail
