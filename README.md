@@ -94,6 +94,8 @@ Generates a covering array (test set) for a given input model.
 ./citcpp cagen model.txt output.csv --doi 3 --progress
 ```
 
+Besides the test set, `cagen` prints a lower bound of the number of tests needed: the largest number of valid value tuples of a parameter combination of a relation, each of which needs a test of its own. It comes for free from the generation, so it is always computed.
+
 ---
 
 ### 2. Coverage Measurement (`covm`)
@@ -283,6 +285,7 @@ int main() {
     if (exec_result.get_result_code() == cagen_exec_result::cagen_result_code::COVERING_ARRAY_GENERATION_COMPLETED) {
         const test_set& generated_tests = exec_result.get_result();
         std::cout << "Successfully generated " << generated_tests.get_list_of_tests().size() << " tests!\n";
+        std::cout << "At least " << exec_result.get_lower_bound_number_of_tests() << " tests are needed.\n";
         std::cout << generated_tests << std::endl;
     } else {
         std::cerr << "Generation failed: " << exec_result.get_error_message() << std::endl;
