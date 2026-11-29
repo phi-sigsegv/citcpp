@@ -279,6 +279,8 @@ int execute_cagen(const std::string& model_file_path,
             << duration_wrapper(std::chrono::milliseconds(
                    handle->get_duration_in_milli_seconds()))
             << std::endl;
+  std::cout << "Lower bound of the number of tests: "
+            << result.get_lower_bound_number_of_tests() << std::endl;
 
   test_set_file_os << result.get_result() << std::endl;
   std::cout << "Output file: " << test_set_file_path << std::endl;

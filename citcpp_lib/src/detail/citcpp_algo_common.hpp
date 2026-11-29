@@ -39,6 +39,8 @@ unsigned long long number_of_combinations_to_cover(
 struct number_of_combinations {
     unsigned long long num_combos_to_cover;
     unsigned long long num_covered_combos;
+    // The largest number of covered tuples of one parameter combination.
+    unsigned long long max_covered_combos_of_param_combo;
 };
 
 /**

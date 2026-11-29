@@ -1,5 +1,6 @@
 #include "citcpp_algo_common.hpp"
 
+#include <algorithm>
 #include <numeric>
 #include <unordered_map>
 #include <unordered_set>
@@ -20,7 +21,7 @@ class num_combos_per_param_combo_functor {
           test_set_(test_set),
           weights_(param_combo_sizes),
           values_combo_bitset_(bitset_backing_array_size),
-          num_combos_{0, 0} {}
+          num_combos_{0, 0, 0} {}
 
     bool operator()(const citcpp::detail::param_vector& param_indices) {
       using namespace citcpp::detail;
@@ -44,6 +45,7 @@ class num_combos_per_param_combo_functor {
       }
 
       num_combos_.num_combos_to_cover += bitset_size;
+      unsigned long long num_covered = 0;
 
       for (const auto& test : test_set_.get_list_of_tests()) {
         bitset_uint64::size_type index = 0;
@@ -66,9 +68,12 @@ class num_combos_per_param_combo_functor {
         if (!found_dont_care) {
           if (!values_combo_bitset_.test_and_set(index)) {
             num_combos_.num_covered_combos++;
+            ++num_covered;
           }
         }
       }
+      num_combos_.max_covered_combos_of_param_combo =
+          std::max(num_combos_.max_covered_combos_of_param_combo, num_covered);
 
       return true;
     }

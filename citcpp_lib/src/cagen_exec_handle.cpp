@@ -10,6 +10,15 @@ void cagen_exec_result::set_result(test_set&& tests) {
   test_set_ = std::move(tests);
 }
 
+unsigned long long cagen_exec_result::get_lower_bound_number_of_tests() const {
+  return lower_bound_num_tests_;
+}
+
+void cagen_exec_result::set_lower_bound_number_of_tests(
+    unsigned long long lower_bound_num_tests) {
+  lower_bound_num_tests_ = lower_bound_num_tests;
+}
+
 cagen_exec_result::cagen_result_code cagen_exec_result::get_result_code()
     const {
 

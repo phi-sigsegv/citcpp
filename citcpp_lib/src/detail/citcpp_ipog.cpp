@@ -50,7 +50,8 @@ void main_ipog_loop_body(
     const std::size_t num_seeded_tests,
     const unsigned int real_current_param_idx,
     const citcpp::detail::binom_coeff_table& binomial_coeffs,
-    citcpp::detail::cagen_exec_handle_ipog_impl& exec_handle) {
+    citcpp::detail::cagen_exec_handle_ipog_impl& exec_handle,
+    unsigned long long& lower_bound_num_tests) {
   using namespace citcpp::detail;
 
   if (model.get_parameter_num_values()[real_current_param_idx] <= 1) {
@@ -90,6 +91,11 @@ void main_ipog_loop_body(
               relation.get_current_interaction_strength(), true, test_set);
           reported_number_combos_to_cover += num_combos.num_combos_to_cover;
           covered_combos += num_combos.num_covered_combos;
+          // All valid tuples of these combinations are covered (they extend
+          // those of the earlier parameters by the only value).
+          lower_bound_num_tests =
+              std::max(lower_bound_num_tests,
+                       num_combos.max_covered_combos_of_param_combo);
         }
       }
     }
@@ -163,7 +169,21 @@ void main_ipog_loop_body(
 
     exec_handle.set_testset_size(test_set.get_list_of_tests().size());
 
+    // The tuples marked covered but not invalid are those of valid tests, so
+    // the bound holds before all tuples are decided (i.e. on an abort) too.
+    const auto update_lower_bound = [&]() {
+      for (const auto& relation_cov_map : relation_cov_maps) {
+        if (relation_cov_map.first->get_current_interaction_strength() >=
+            relation_cov_map.first->get_specified_interaction_strength()) {
+          lower_bound_num_tests = std::max(
+              lower_bound_num_tests,
+              relation_cov_map.second.get_max_number_of_valid_tuples());
+        }
+      }
+    };
+
     if (exec_handle.is_job_aborted()) {
+      update_lower_bound();
       return;
     }
 
@@ -192,6 +212,8 @@ void main_ipog_loop_body(
 
       exec_handle.set_testset_size(test_set.get_list_of_tests().size());
     }
+
+    update_lower_bound();
   }
 }
 
@@ -199,7 +221,8 @@ void main_ipog_loop(const citcpp::detail::internal_model& model,
                     std::vector<citcpp::detail::internal_relation>& relations,
                     citcpp::detail::internal_test_set& test_set,
                     citcpp::detail::constraint_handler& constr_handler,
-                    citcpp::detail::cagen_exec_handle_ipog_impl& exec_handle) {
+                    citcpp::detail::cagen_exec_handle_ipog_impl& exec_handle,
+                    unsigned long long& lower_bound_num_tests) {
   using namespace citcpp::detail;
 
   std::vector<unsigned int> parameter_index_map(
@@ -282,6 +305,17 @@ void main_ipog_loop(const citcpp::detail::internal_model& model,
             num_combos.num_combos_to_cover);
         exec_handle.add_number_of_covered_combinations(
             num_combos.num_covered_combos);
+
+        // The test set consists of all valid tuples of the first parameters,
+        // so the covered tuples of the combinations of the relation's
+        // strength with its latest parameter are its valid ones.
+        lower_bound_num_tests = std::max(
+            lower_bound_num_tests,
+            get_number_of_combinations(
+                relation.get_current_param_idx(), model,
+                relation.get_parameter_index_map(),
+                relation.get_specified_interaction_strength(), true, test_set)
+                .max_covered_combos_of_param_combo);
       }
 
       if (relation.get_current_param_idx() >=
@@ -311,7 +345,8 @@ void main_ipog_loop(const citcpp::detail::internal_model& model,
         parameter_index_map[current_param_idx];
 
     main_ipog_loop_body(model, relations, test_set, constr_handler, 0,
-                        real_current_param_idx, binomial_coeffs, exec_handle);
+                        real_current_param_idx, binomial_coeffs, exec_handle,
+                        lower_bound_num_tests);
 
     exec_handle.set_number_of_processed_parameters(current_param_idx + 1);
 
@@ -344,7 +379,8 @@ void main_ipog_loop_extend_test_set(
     std::vector<citcpp::detail::internal_relation>& relations,
     citcpp::detail::internal_test_set& test_set,
     citcpp::detail::constraint_handler& constr_handler,
-    citcpp::detail::cagen_exec_handle_ipog_impl& exec_handle) {
+    citcpp::detail::cagen_exec_handle_ipog_impl& exec_handle,
+    unsigned long long& lower_bound_num_tests) {
   using namespace citcpp::detail;
 
   // First we compute the number of combination we have to cover.
@@ -395,7 +431,7 @@ void main_ipog_loop_extend_test_set(
 
     main_ipog_loop_body(model, relations, test_set, constr_handler,
                         num_seeded_tests, real_current_param_idx,
-                        binomial_coeffs, exec_handle);
+                        binomial_coeffs, exec_handle, lower_bound_num_tests);
 
     exec_handle.set_number_of_processed_parameters(current_param_idx + 1);
 
@@ -494,11 +530,15 @@ void citcpp_ipog::entry_point(cagen_exec_handle_ipog_impl& exec_handle) {
     }
   }
 
+  // The largest number of valid tuples of a parameter combination of a
+  // relation found by the IPOG loop.
+  unsigned long long lower_bound_num_tests = 0;
   if (tests.get_list_of_tests().empty()) {
-    main_ipog_loop(model_, relations, tests, *constr_handler, exec_handle);
+    main_ipog_loop(model_, relations, tests, *constr_handler, exec_handle,
+                   lower_bound_num_tests);
   } else {
     main_ipog_loop_extend_test_set(model_, relations, tests, *constr_handler,
-                                   exec_handle);
+                                   exec_handle, lower_bound_num_tests);
   }
   if (config_.replace_dont_care_values()) {
     constr_handler->replace_dont_care_values(tests);
@@ -523,6 +563,7 @@ void citcpp_ipog::entry_point(cagen_exec_handle_ipog_impl& exec_handle) {
   }
   result.set_error_message("");
   result.set_result(std::move(ts));
+  result.set_lower_bound_number_of_tests(lower_bound_num_tests);
   exec_handle.set_test_set(std::move(result));
 }
 
