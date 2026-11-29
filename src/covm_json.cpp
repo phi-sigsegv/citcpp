@@ -34,6 +34,8 @@ std::ostream& operator<<(std::ostream& os,
     os << "  \"" << relation_name << "\": {\n";
     os << "    \"num_tuples_to_cover\": "
        << relation_covm.get_number_of_combinations_to_cover() << ",\n";
+    os << "    \"lower_bound_num_tests\": "
+       << relation_covm.get_lower_bound_number_of_tests() << ",\n";
     os << "    \"tuples_covered_by_tests\": [\n";
     for (std::size_t test_idx = 0;
          test_idx < relation_covm.get_covered_tuples().size(); ++test_idx) {

@@ -40,6 +40,20 @@ class coverage_measurement {
         unsigned long long num_tuples_to_cover);
 
     /**
+     * Returns a lower bound of the number of tests needed to cover all valid
+     * tuples of the relation: the largest number of valid value tuples of
+     * one of its parameter combinations (each of them needs a test of its
+     * own). If the measurement has been aborted, the maximum is taken over
+     * the parameter combinations measured so far, so it is still a lower
+     * bound.
+     */
+    unsigned long long get_lower_bound_number_of_tests() const;
+    void set_lower_bound_number_of_tests(
+        unsigned long long lower_bound_num_tests);
+    coverage_measurement& lower_bound_number_of_tests(
+        unsigned long long lower_bound_num_tests);
+
+    /**
      * Returns a vector of the number of covered tuples. The numbers are in an
      * incremental/cumulative fashion: The number at index i denotes the number
      * of tuples covered by the tests from index 0 up to index i in the given
@@ -92,6 +106,7 @@ class coverage_measurement {
   private:
     unsigned long long num_param_combos_to_cover_{0};
     unsigned long long num_tuples_to_cover_{0};
+    unsigned long long lower_bound_num_tests_{0};
     std::vector<unsigned long long> covered_tuples_{};
     t_coverage_level_to_num_param_combos cov_level_to_num_param_combos_{0};
 };

@@ -20,6 +20,7 @@ list(APPEND CITCPP_UNITTESTS
   test_cov_measure_result
   test_cov_measure
   test_cov_measure_relations
+  test_cov_measure_lower_bound
   test_bugfix_in_covered_combos_reported_by_ipog
   test_test_set_parser
   test_acts_model_parser
