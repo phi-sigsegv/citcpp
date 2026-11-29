@@ -408,6 +408,8 @@ int execute_covm(const std::string& model_file_path,
             << duration_wrapper(std::chrono::milliseconds(
                    handle->get_duration_in_milli_seconds()))
             << std::endl;
+  std::cout << "Lower bound of the number of tests: "
+            << result.get_lower_bound_number_of_tests() << std::endl;
 
   coverage_measurement_file_os
       << coverage_measurement_json(result.get_result(),

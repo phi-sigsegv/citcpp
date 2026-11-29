@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <bit>
 #include <cstdint>
 #include <functional>
@@ -79,6 +80,7 @@ class covm_per_param_combo_functor {
           weights_(strength),
           values_combo_bitset_(bitset_backing_array_size),
           num_invalid_tuples_(0),
+          lower_bound_num_tests_(0),
           covered_tuples_(test_columns.num_tests, 0),
           cov_level_to_num_param_combos_{0},
           exec_handle_(exec_handle),
@@ -106,10 +108,17 @@ class covm_per_param_combo_functor {
         mark_covered_tuples_by_test_scan(param_indices);
       }
 
+      const unsigned long long num_invalid_before = num_invalid_tuples_;
       if (!values_combo_bitset_.all()) {
         visit_all_value_combos_of_param_combo(
             model_, param_indices, value_indices_, *this, param_indices);
       }
+      // Every tuple is now covered or checked: the valid ones each need a
+      // test of their own.
+      lower_bound_num_tests_ = std::max<unsigned long long>(
+          lower_bound_num_tests_,
+          values_combo_bitset_.size() -
+              (num_invalid_tuples_ - num_invalid_before));
 
       double param_coverage_fraction =
           static_cast<double>(values_combo_bitset_.count()) /
@@ -161,6 +170,10 @@ class covm_per_param_combo_functor {
 
     unsigned long long get_num_invalid_tuples() const {
       return num_invalid_tuples_;
+    }
+
+    unsigned long long get_lower_bound_num_tests() const {
+      return lower_bound_num_tests_;
     }
 
     const std::vector<unsigned long long>& get_coverered_tuples() const {
@@ -277,6 +290,8 @@ class covm_per_param_combo_functor {
     std::vector<bitset_uint64::size_type> weights_;
     bitset_uint64 values_combo_bitset_;
     unsigned long long num_invalid_tuples_;
+    // The largest number of valid tuples of a parameter combination so far.
+    unsigned long long lower_bound_num_tests_;
     std::vector<unsigned long long> covered_tuples_;
     citcpp::coverage_measurement::t_coverage_level_to_num_param_combos
         cov_level_to_num_param_combos_;
@@ -311,18 +326,21 @@ void measure_coverage(unsigned int strength, const internal_model& model,
   std::vector<unsigned long long> covered_tuples(
       test_set.get_list_of_tests().size(), 0);
   unsigned long long num_invalid_tuples = 0;
+  unsigned long long lower_bound_num_tests = 0;
   citcpp::coverage_measurement::t_coverage_level_to_num_param_combos
       cov_level_to_num_param_combos{0};
 
   per_param_combo_functor_parallel.visit_all_functors(
-      [&covered_tuples, &num_invalid_tuples, &cov_level_to_num_param_combos](
-          const covm_per_param_combo_functor& f) {
+      [&covered_tuples, &num_invalid_tuples, &lower_bound_num_tests,
+       &cov_level_to_num_param_combos](const covm_per_param_combo_functor& f) {
         for (std::size_t test_index = 0; test_index < covered_tuples.size();
              ++test_index) {
           covered_tuples[test_index] += f.get_coverered_tuples()[test_index];
         }
 
         num_invalid_tuples += f.get_num_invalid_tuples();
+        lower_bound_num_tests =
+            std::max(lower_bound_num_tests, f.get_lower_bound_num_tests());
 
         for (std::size_t i = 0; i < cov_level_to_num_param_combos.size(); ++i) {
           cov_level_to_num_param_combos[i] +=
@@ -341,6 +359,7 @@ void measure_coverage(unsigned int strength, const internal_model& model,
 
   covm.set_number_of_combinations_to_cover(
       covm.get_number_of_combinations_to_cover() - num_invalid_tuples);
+  covm.set_lower_bound_number_of_tests(lower_bound_num_tests);
   covm.set_coverered_tuples(std::move(covered_tuples));
   covm.set_coverage_level_to_num_param_combos(cov_level_to_num_param_combos);
 }

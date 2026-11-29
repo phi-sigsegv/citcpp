@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <citcpp/covm_exec_handle.hpp>
 
 namespace citcpp {
@@ -12,6 +13,15 @@ void covm_exec_result::set_result(
     std::unordered_map<std::string, coverage_measurement> result) {
 
   result_ = std::move(result);
+}
+
+unsigned long long covm_exec_result::get_lower_bound_number_of_tests() const {
+  unsigned long long lower_bound = 0;
+  for (const auto& relation_and_covm : result_) {
+    lower_bound = std::max(
+        lower_bound, relation_and_covm.second.get_lower_bound_number_of_tests());
+  }
+  return lower_bound;
 }
 
 const std::vector<std::size_t>& covm_exec_result::get_invalid_test_indices()
